@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -276,7 +276,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../keywords/" class="md-tabs__link">
+        <a href="../settings/" class="md-tabs__link">
           
   
   
@@ -752,6 +752,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../keywords/" class="md-nav__link">
         
   
@@ -1096,12 +1124,15 @@
 <p>The most recent <strong>30 backups</strong> are kept. Older ones are pruned automatically when new ones are created.</p>
 <hr />
 <h2 id="manual-backup">Manual backup<a class="headerlink" href="#manual-backup" title="Permanent link">&para;</a></h2>
-<p>Run from the project root at any time:</p>
+<p>Open <strong>Settings → Database Backups</strong> and choose <strong>Create Backup Now</strong>, or run
+from the project root:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts<span class="se">\b</span>ackup_db.py
 </code></pre></div>
 <p>Recommended before any major operation — bulk re-categorization, schema changes, or experimenting with data.</p>
 <hr />
 <h2 id="listing-backups">Listing backups<a class="headerlink" href="#listing-backups" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Settings → Database Backups</strong> to browse backups in the app, or use the
+command line:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts<span class="se">\b</span>ackup_db.py<span class="w"> </span>--list
 </code></pre></div>
 <p>Output:
@@ -1113,6 +1144,9 @@
 </code></pre></div></p>
 <hr />
 <h2 id="restoring-a-backup">Restoring a backup<a class="headerlink" href="#restoring-a-backup" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Settings → Database Backups</strong>, choose a restore point, and confirm.
+The current database is backed up first. Restart the app after restoring. You
+can also restore from the command line:</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts<span class="se">\b</span>ackup_db.py<span class="w"> </span>--restore<span class="w"> </span>budget_20260430_083000.db
 </code></pre></div>
 <p>Output:
@@ -1136,9 +1170,9 @@ Restart uvicorn to use the restored database.
 <h2 id="what-is-not-backed-up">What is not backed up<a class="headerlink" href="#what-is-not-backed-up" title="Permanent link">&para;</a></h2>
 <p>The backup only covers <code>data/budget.db</code>. It does not cover:</p>
 <ul>
-<li><code>keywords.json</code> — track this in Git</li>
-<li><code>categories.json</code> — track this in Git  </li>
-<li><code>exclude_keywords.json</code> — track this in Git</li>
+<li><code>keywords.json</code> — local categorization rules</li>
+<li><code>categories.json</code> — local category seed configuration</li>
+<li><code>exclude_keywords.json</code> — local exclusion rules</li>
 <li><code>formats.json</code> — already committed to Git</li>
 <li>CSV files in <code>csv_imports/</code> — keep originals from your bank</li>
 </ul>
@@ -1199,10 +1233,10 @@ Restart uvicorn to use the restored database.
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "toc.integrate", "search.suggest"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "toc.integrate", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
       
