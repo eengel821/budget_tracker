@@ -38,6 +38,7 @@ A personal finance tracking application built with Python, FastAPI, SQLite, and 
 | Savings | `/savings` | Savings account ledger and jar allocation |
 | Categories | `/categories` | Spending trend charts by category |
 | Manage Budgets | `/budget/manage` | Set monthly budget amounts per category |
+| Settings | `/settings` | Manage categories, exclusion keywords, ML training data, and database backups |
 | API Docs | `/docs` | Auto-generated FastAPI interactive API documentation |
 
 ---

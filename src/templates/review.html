@@ -13,6 +13,9 @@
     </div>
     {% if transactions %}
     <div class="d-flex gap-2">
+        <button id="review-delete-mode-btn" class="btn btn-outline-danger btn-sm" onclick="beginDeleteSelection()">
+            <i class="bi bi-trash me-1"></i>Select to Delete
+        </button>
         <button id="confirm-preselected" class="btn btn-outline-primary btn-sm" onclick="confirmAllPreselected()">
             <i class="bi bi-check-all me-1"></i>Confirm All Pre-selected
         </button>
@@ -33,6 +36,7 @@
     <span><span class="badge-source badge-ml-high">ML 95%</span> — high confidence ML prediction</span>
     <span><span class="badge-source badge-ml-low">ML 62%</span> — low confidence, verify carefully</span>
     <span class="text-muted">Set the learning label independently from the budget category; approval saves both.</span>
+    <span class="text-muted">Dropdown edits are kept in this browser tab until approved or excluded.</span>
 </div>
 {% endif %}
 
@@ -44,6 +48,7 @@
 {% endif %}
 
 {% if transactions %}
+<div id="review-draft-warning" class="alert alert-warning d-none" role="alert"></div>
 <!-- Inline bulk action bar — appears above table when rows are selected -->
 <div id="review-progress" class="alert alert-info d-none py-2 mb-2" role="status" aria-live="polite">
     <div class="d-flex justify-content-between small mb-1">
@@ -53,6 +58,13 @@
     <div class="progress" style="height:6px;" role="progressbar" aria-label="Transactions processed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div id="review-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" style="width:0%"></div>
     </div>
+</div>
+<div id="review-delete-bar" class="alert alert-danger d-none align-items-center gap-2 mb-2">
+    <span class="fw-semibold"><span id="delete-selected-count">0</span> selected to permanently delete</span>
+    <button id="delete-selected-btn" class="btn btn-sm btn-danger ms-auto" onclick="deleteSelectedReviewTransactions()" disabled>
+        <i class="bi bi-trash me-1"></i>Delete Selected
+    </button>
+    <button class="btn btn-sm btn-outline-secondary" onclick="cancelDeleteSelection()">Cancel</button>
 </div>
 <div id="bulk-bar" class="bulk-bar-inline d-none mb-2">
     <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -263,5 +275,5 @@
         border-color: #3a3a55;
     }
 </style>
-<script src="/static/js/review.js?v=2"></script>
+<script src="/static/js/review.js?v=4"></script>
 {% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Database Backups — Settings{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold">Database Backups</h4>
+        <p class="text-muted mb-0">Create and restore local copies of your budget database.</p>
+    </div>
+    <a href="/settings" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Settings</a>
+</div>
+
+{% if message %}<div class="alert alert-success" role="status">{{ message }}</div>{% endif %}
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+<div class="alert alert-warning">
+    Restoring replaces the current database. The restore utility creates a safety backup first. After a successful restore, restart the app before continuing.
+</div>
+<form method="post" action="/settings/backups/create" class="mb-3">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-plus-circle me-1"></i>Create Backup Now</button>
+</form>
+
+<div class="card">
+    <div class="card-header fw-semibold">Available backups</div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Backup</th><th>Created</th><th class="text-end">Size</th><th></th></tr></thead>
+            <tbody>
+            {% for backup in backups %}
+                <tr>
+                    <td class="font-monospace">{{ backup.filename }}</td>
+                    <td>{{ backup.modified.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+                    <td class="text-end">{{ "{:,}".format(backup.size) }} bytes</td>
+                    <td class="text-end">
+                        <form method="post" action="/settings/backups/restore"
+                            onsubmit="return confirm('Restore ' + {{ backup.filename|tojson }} + '? This replaces the current database. A safety backup will be made first. Restart the app after restore.');">
+                            <input type="hidden" name="filename" value="{{ backup.filename }}">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Restore</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-muted text-center py-4">No backups found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

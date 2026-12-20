@@ -226,6 +226,31 @@ class TestSavingsImportETrade:
         txn = db.query(SavingsTransaction).first()
         assert txn.amount == 2500.0
 
+    def test_etrade_activity_history_format(self, client, db):
+        """ETrade Account Activity export uses full dates and an Amount $ column."""
+        csv_content = (
+            "All Transactions Activity Types\n"
+            "Account Activity for Premium Savings -9759 from 2026-08-31 to 2026-12-17\n"
+            "\n"
+            "Activity/Trade Date,Transaction Date,Activity Type,Description,Amount $,Balance $\n"
+            "12/15/2026,12/15/2026,Funds Received,ARCHER AVIATION PAYROLL,1425.0,52831.09\n"
+            "11/30/2026,11/30/2026,Interest Income,INTEREST,149.42,51406.09\n"
+            '"For all accounts, only the Activity Date is displayed."\n'
+        )
+        resp = client.post(
+            "/api/savings/import",
+            files=make_csv_file(csv_content),
+            data={"bank": "etrade"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["imported"] == 2
+        assert resp.json()["skipped"] == 1
+
+        db.expire_all()
+        txn = db.query(SavingsTransaction).order_by(SavingsTransaction.date.desc()).first()
+        assert txn.description == "ARCHER AVIATION PAYROLL"
+        assert txn.amount == 1425.0
+
     def test_etrade_creates_savings_account(self, client, db):
         """ETrade import creates an Account with type='savings'."""
         csv_content = f"{ETRADE_HEADER}\n{etrade_row('01/15/26', '500.00', 'Dividend')}"

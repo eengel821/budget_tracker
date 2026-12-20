@@ -21,10 +21,15 @@
 /** @type {HTMLInputElement|null} Last clicked checkbox, for shift-range selection. */
 let lastChecked = null;
 let bulkActionRunning = false;
+let deleteSelectionMode = false;
+const CATEGORY_DRAFTS_KEY = "review-category-drafts";
+let categoryDrafts = {};
 
 // ── Initialization ────────────────────────────────────────────────────────────
 
 document.addEventListener("DOMContentLoaded", () => {
+    loadCategoryDrafts();
+    restoreCategoryDrafts();
     updateSelection();
     document.querySelectorAll(".sortable").forEach(header => {
         const sort = () => {
@@ -47,6 +52,70 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 });
+
+function loadCategoryDrafts() {
+    try {
+        const storedDrafts = sessionStorage.getItem(CATEGORY_DRAFTS_KEY);
+        if (storedDrafts) {
+            const parsedDrafts = JSON.parse(storedDrafts);
+            if (parsedDrafts && typeof parsedDrafts === "object" && !Array.isArray(parsedDrafts)) {
+                categoryDrafts = parsedDrafts;
+            } else {
+                throw new Error("Stored review selections have an invalid format.");
+            }
+        }
+    } catch (error) {
+        console.error("Unable to load saved review selections.", error);
+        showDraftWarning("Saved dropdown selections could not be restored in this tab.");
+    }
+}
+
+function restoreCategoryDrafts() {
+    const visibleIds = new Set();
+    document.querySelectorAll(".review-row").forEach(row => {
+        const id = row.id.replace("row-", "");
+        visibleIds.add(id);
+        const draft = categoryDrafts[id];
+        if (!draft || typeof draft !== "object") return;
+
+        const categorySelect = document.getElementById(`category-${id}`);
+        const learningSelect = document.getElementById(`learning-category-${id}`);
+        if (categorySelect && [...categorySelect.options].some(option => option.value === draft.category_id)) {
+            categorySelect.value = draft.category_id;
+        }
+        if (learningSelect && [...learningSelect.options].some(option => option.value === draft.learning_category_id)) {
+            learningSelect.value = draft.learning_category_id;
+        }
+        onCategoryChange(Number(id));
+    });
+
+    Object.keys(categoryDrafts).forEach(id => {
+        if (!visibleIds.has(id)) delete categoryDrafts[id];
+    });
+    saveCategoryDrafts();
+}
+
+function saveCategoryDrafts() {
+    try {
+        if (Object.keys(categoryDrafts).length) {
+            sessionStorage.setItem(CATEGORY_DRAFTS_KEY, JSON.stringify(categoryDrafts));
+        } else {
+            sessionStorage.removeItem(CATEGORY_DRAFTS_KEY);
+        }
+        return true;
+    } catch (error) {
+        console.error("Unable to save review dropdown selections.", error);
+        showDraftWarning("Dropdown selections may not be retained if this page reloads.");
+        return false;
+    }
+}
+
+function showDraftWarning(message) {
+    const warning = document.getElementById("review-draft-warning");
+    if (!warning) return;
+    warning.textContent = message;
+    warning.classList.remove("d-none");
+}
 
 function sortReviewRows(column, type, direction) {
     const tbody = document.querySelector(".review-row")?.parentElement;
@@ -130,7 +199,18 @@ function updateSelection() {
     if (!bar || !selectAll || !selectedCount) return;
 
     selectedCount.textContent = ids.length;
-    bar.classList.toggle("d-none", ids.length === 0);
+    bar.classList.toggle("d-none", ids.length === 0 || deleteSelectionMode);
+    const deleteBar = document.getElementById("review-delete-bar");
+    const deleteCount = document.getElementById("delete-selected-count");
+    const deleteButton = document.getElementById("delete-selected-btn");
+    const deleteModeButton = document.getElementById("review-delete-mode-btn");
+    if (deleteBar && deleteCount && deleteButton && deleteModeButton) {
+        deleteBar.classList.toggle("d-none", !deleteSelectionMode);
+        deleteBar.classList.toggle("d-flex", deleteSelectionMode);
+        deleteCount.textContent = ids.length;
+        deleteButton.disabled = ids.length === 0 || bulkActionRunning;
+        deleteModeButton.classList.toggle("d-none", deleteSelectionMode);
+    }
 
     document.querySelectorAll(".row-check").forEach(cb => {
         const row = document.getElementById("row-" + cb.dataset.id);
@@ -143,6 +223,51 @@ function updateSelection() {
     selectAll.checked       = all.length > 0 && checked.length === all.length;
 }
 
+/**
+ * Starts a dedicated delete-selection mode without carrying over suggestion
+ * checkmarks, so only rows the user explicitly selects can be deleted.
+ */
+function beginDeleteSelection() {
+    if (bulkActionRunning) return;
+    deleteSelectionMode = true;
+    document.querySelectorAll(".row-check").forEach(cb => { cb.checked = false; });
+    updateSelection();
+}
+
+function cancelDeleteSelection() {
+    deleteSelectionMode = false;
+    document.querySelectorAll(".row-check").forEach(cb => { cb.checked = false; });
+    updateSelection();
+}
+
+async function deleteSelectedReviewTransactions() {
+    const ids = getSelectedIds();
+    if (!deleteSelectionMode || !ids.length || bulkActionRunning) return;
+    if (!confirm(`Permanently delete ${ids.length} selected transaction${ids.length === 1 ? "" : "s"}?\n\nThis cannot be undone.`)) return;
+
+    bulkActionRunning = true;
+    updateSelection();
+    const button = document.getElementById("delete-selected-btn");
+    try {
+        const response = await fetch("/api/transactions/review-queue/bulk-delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ transaction_ids: ids }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Failed to delete selected transactions.");
+
+        deleteSelectionMode = false;
+        removeRows(result.transaction_ids);
+    } catch (error) {
+        alert(error.message || "Failed to delete selected transactions. Please try again.");
+    } finally {
+        bulkActionRunning = false;
+        if (button) button.disabled = false;
+        updateSelection();
+    }
+}
+
 // ── Category dropdown change ───────────────────────────────────────────────────
 
 /**
@@ -153,9 +278,14 @@ function updateSelection() {
  */
 function onCategoryChange(transactionId) {
     const btn = document.getElementById(`confirm-btn-${transactionId}`);
-    if (!btn) return;
     const budgetCategory = document.getElementById(`category-${transactionId}`)?.value;
     const learningCategory = document.getElementById(`learning-category-${transactionId}`)?.value;
+    categoryDrafts[String(transactionId)] = {
+        category_id: budgetCategory ?? "",
+        learning_category_id: learningCategory ?? ""
+    };
+    saveCategoryDrafts();
+    if (!btn) return;
 
     if (budgetCategory && learningCategory) {
         btn.disabled = false;
@@ -173,6 +303,8 @@ function onCategoryChange(transactionId) {
  * @param {number[]} ids
  */
 function removeRows(ids) {
+    ids.forEach(id => { delete categoryDrafts[String(id)]; });
+    saveCategoryDrafts();
     ids.forEach(id => {
         const row = document.getElementById("row-" + id);
         if (!row) return;

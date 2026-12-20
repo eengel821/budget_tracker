@@ -11,7 +11,12 @@ from sqlalchemy.orm import Session
 from categorizer import confirm_category
 from database import get_db
 from models import Category, Transaction
-from schemas import CategoryAssignment, SplitRequest, TransactionPatch
+from schemas import (
+    CategoryAssignment,
+    ReviewQueueDeleteRequest,
+    SplitRequest,
+    TransactionPatch,
+)
 
 router = APIRouter()
 
@@ -218,6 +223,35 @@ def set_transaction_unexcluded(
 
 
 # ── Delete routes ─────────────────────────────────────────────────────────────
+
+@router.post("/api/transactions/review-queue/bulk-delete")
+def delete_review_queue_transactions(
+    body: ReviewQueueDeleteRequest,
+    db: Session = Depends(get_db),
+):
+    """Permanently delete selected transactions that are still awaiting review."""
+    transaction_ids = set(body.transaction_ids)
+    if not transaction_ids:
+        raise HTTPException(status_code=400, detail="Select at least one transaction")
+
+    transactions = db.query(Transaction).filter(
+        Transaction.id.in_(transaction_ids),
+        Transaction.category_id.is_(None),
+        Transaction.excluded.is_(False),
+        Transaction.parent_id.is_(None),
+        Transaction.is_split.is_(False),
+    ).all()
+    if {transaction.id for transaction in transactions} != transaction_ids:
+        raise HTTPException(
+            status_code=409,
+            detail="One or more selected transactions are no longer eligible for deletion",
+        )
+
+    for transaction in transactions:
+        db.delete(transaction)
+    db.commit()
+    return {"deleted": len(transactions), "transaction_ids": list(transaction_ids)}
+
 
 @router.delete("/api/transactions/{transaction_id}")
 def delete_transaction(

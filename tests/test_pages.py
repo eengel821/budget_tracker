@@ -17,6 +17,7 @@ Routes covered:
 """
 
 import json
+import re
 from datetime import date
 
 import pytest
@@ -237,6 +238,8 @@ class TestReviewPage:
         assert 'id="category-' in resp.text
         assert 'id="bulk-target"' in resp.text
         assert "stageBulkCategories()" in resp.text
+        assert "Dropdown edits are kept in this browser tab" in resp.text
+        assert "review.js?v=4" in resp.text
 
     def test_review_empty_queue_returns_200(self, client, db):
         """Review page renders without error when queue is empty."""
@@ -349,3 +352,26 @@ class TestSavingsPage:
         """Savings page accepts status filter."""
         resp = client.get("/savings?status=allocated")
         assert resp.status_code == 200
+
+    def test_savings_running_balance_uses_unfiltered_transaction_history(self, client, db):
+        """A filtered transaction still shows its balance after earlier transactions."""
+        db.add_all([
+            SavingsTransaction(
+                date=date(2026, 1, 1), amount=100.0,
+                description="Opening deposit", is_allocated=True,
+            ),
+            SavingsTransaction(
+                date=date(2026, 1, 2), amount=-25.0,
+                description="Withdrawal", is_allocated=True,
+            ),
+        ])
+        db.commit()
+        withdrawal = db.query(SavingsTransaction).filter_by(description="Withdrawal").one()
+
+        resp = client.get("/savings?type=withdrawal")
+
+        assert resp.status_code == 200
+        row = re.search(rf'<tr id="srow-{withdrawal.id}".*?</tr>', resp.text, re.DOTALL)
+        assert row is not None
+        assert 'data-val="75.0"' in row.group()
+        assert "$75.00" in row.group()

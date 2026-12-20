@@ -21,7 +21,8 @@ The most recent **30 backups** are kept. Older ones are pruned automatically whe
 
 ## Manual backup
 
-Run from the project root at any time:
+Open **Settings → Database Backups** and choose **Create Backup Now**, or run
+from the project root:
 
 ```bash
 python scripts\backup_db.py
@@ -32,6 +33,9 @@ Recommended before any major operation — bulk re-categorization, schema change
 ---
 
 ## Listing backups
+
+Open **Settings → Database Backups** to browse backups in the app, or use the
+command line:
 
 ```bash
 python scripts\backup_db.py --list
@@ -49,6 +53,10 @@ Existing backups in C:\...\budget_tracker\backups:
 ---
 
 ## Restoring a backup
+
+Open **Settings → Database Backups**, choose a restore point, and confirm.
+The current database is backed up first. Restart the app after restoring. You
+can also restore from the command line:
 
 ```bash
 python scripts\backup_db.py --restore budget_20260430_083000.db
@@ -86,9 +94,9 @@ Increase this if you want more history. Each backup is roughly the same size as 
 
 The backup only covers `data/budget.db`. It does not cover:
 
-- `keywords.json` — track this in Git
-- `categories.json` — track this in Git  
-- `exclude_keywords.json` — track this in Git
+- `keywords.json` — local categorization rules
+- `categories.json` — local category seed configuration
+- `exclude_keywords.json` — local exclusion rules
 - `formats.json` — already committed to Git
 - CSV files in `csv_imports/` — keep originals from your bank
 

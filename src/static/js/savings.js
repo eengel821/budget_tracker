@@ -167,6 +167,7 @@ async function submitAddTransaction() {
         const newTxn = await resp.json();
         bootstrap.Modal.getInstance(document.getElementById("addTransactionModal")).hide();
         injectNewTransactionRow(newTxn);
+        adjustRunningBalances(newTxn.date, newTxn.id, newTxn.amount);
         updateFooterTotals();
         allocFromAdd = true;
         setTimeout(() => openAllocateModal(newTxn.id, newTxn.amount, newTxn.description, false), 300);
@@ -206,6 +207,9 @@ function injectNewTransactionRow(txn) {
         <td class="text-end align-middle fw-semibold" data-val="${txn.amount}">
             <span class="${amtClass}">${amtSign}$${Math.abs(txn.amount).toFixed(2)}</span>
         </td>
+        <td class="text-end align-middle fw-semibold" data-val="${txn.running_balance}">
+            <span class="${txn.running_balance >= 0 ? "amount-credit" : "amount-debit"}">${txn.running_balance < 0 ? "−" : ""}$${Math.abs(txn.running_balance).toFixed(2)}</span>
+        </td>
         <td class="align-middle"><span class="badge-unalloc-sav">⚠ Pending</span></td>
         <td class="align-middle"><em class="text-muted small">Not yet allocated to jars</em></td>
         <td class="align-middle">
@@ -243,7 +247,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 allocFromAdd = false;
                 await fetch(`/api/savings/transactions/${allocTxnId}`, { method: "DELETE" });
                 const orphan = document.getElementById(`srow-${allocTxnId}`);
-                if (orphan) { orphan.remove(); updateFooterTotals(); }
+                if (orphan) {
+                    const cells = orphan.querySelectorAll("td");
+                    adjustRunningBalances(cells[1].dataset.val, allocTxnId, -parseFloat(cells[3].dataset.val));
+                    orphan.remove();
+                    updateFooterTotals();
+                }
             }
         });
     }
@@ -358,7 +367,11 @@ async function bulkDelete() {
         const resp = await fetch(`/api/savings/transactions/${id}`, { method: "DELETE" });
         if (resp.ok) {
             const row = document.getElementById(`srow-${id}`);
-            if (row) row.remove();
+            if (row) {
+                const cells = row.querySelectorAll("td");
+                adjustRunningBalances(cells[1].dataset.val, id, -parseFloat(cells[3].dataset.val));
+                row.remove();
+            }
         }
     }
     updateBulkDelete();
@@ -456,9 +469,18 @@ async function deleteSavingsTransaction(txnId, description) {
     const resp = await fetch(`/api/savings/transactions/${txnId}`, { method: "DELETE" });
     if (resp.ok) {
         const row = document.getElementById(`srow-${txnId}`);
+        const cells = row.querySelectorAll("td");
+        const txnDate = cells[1].dataset.val;
+        const txnAmount = parseFloat(cells[3].dataset.val);
         row.style.transition = "opacity 0.3s";
         row.style.opacity    = "0";
-        setTimeout(() => { row.remove(); updateFooterTotals(); refreshStatTiles(); refreshJarTiles(); }, 300);
+        setTimeout(() => {
+            adjustRunningBalances(txnDate, txnId, -txnAmount);
+            row.remove();
+            updateFooterTotals();
+            refreshStatTiles();
+            refreshJarTiles();
+        }, 300);
     } else {
         alert("Failed to delete transaction. Please try again.");
     }
@@ -490,6 +512,25 @@ function updateFooterTotals() {
         netCell.classList.toggle("amount-credit", net >= 0);
         netCell.classList.toggle("amount-debit",  net < 0);
     }
+}
+
+/**
+ * Adjusts later visible balances after an inserted or deleted transaction.
+ * The existing server-rendered balances include transactions hidden by filters.
+ */
+function adjustRunningBalances(txnDate, txnId, amountDelta) {
+    document.querySelectorAll("#savings-tbody tr").forEach(row => {
+        const cells = row.querySelectorAll("td");
+        const rowId = parseInt(row.id.replace("srow-", ""));
+        if (cells[1].dataset.val < txnDate ||
+            (cells[1].dataset.val === txnDate && rowId <= txnId)) return;
+
+        const balance = Math.round((parseFloat(cells[4].dataset.val) + amountDelta) * 100) / 100;
+        const cell = cells[4];
+        const amount = Math.abs(balance).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        cell.dataset.val = balance;
+        cell.innerHTML = `<span class="${balance >= 0 ? "amount-credit" : "amount-debit"}">${balance < 0 ? "−" : ""}$${amount}</span>`;
+    });
 }
 
 // ── Rebalance modal ───────────────────────────────────────────────────────────
@@ -1009,14 +1050,14 @@ function updateLedgerRow(txnId, isAllocated, items) {
 
     row.classList.toggle("savings-unallocated-row", !isAllocated);
 
-    const statusCell = row.querySelectorAll("td")[4];
+    const statusCell = row.querySelectorAll("td")[5];
     if (statusCell) {
         statusCell.innerHTML = isAllocated
             ? '<span class="badge-alloc-sav">✓ Allocated</span>'
             : '<span class="badge-unalloc-sav">⚠ Pending</span>';
     }
 
-    const allocCell = row.querySelectorAll("td")[5];
+    const allocCell = row.querySelectorAll("td")[6];
     if (allocCell) {
         if (items.length === 0) {
             allocCell.innerHTML = '<em class="text-muted small">Not yet allocated to jars</em>';

@@ -253,6 +253,40 @@ class TestDeleteTransaction:
         resp = client.delete(f"/api/transactions/{txn.id}")
         assert resp.status_code == 404
 
+    def test_bulk_delete_review_queue_transactions(self, client, db, api_seed):
+        txn = api_seed["txn"]
+        response = client.post(
+            "/api/transactions/review-queue/bulk-delete",
+            json={"transaction_ids": [txn.id]},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["deleted"] == 1
+        assert db.query(Transaction).filter_by(id=txn.id).first() is None
+
+    def test_bulk_delete_is_atomic_and_rejects_reviewed_transactions(
+        self, client, db, api_seed
+    ):
+        pending = api_seed["txn"]
+        reviewed = Transaction(
+            date=date(2025, 3, 16),
+            amount=-10.0,
+            description="Reviewed transaction",
+            account_id=api_seed["acct"].id,
+            category_id=api_seed["groceries"].id,
+        )
+        db.add(reviewed)
+        db.commit()
+
+        response = client.post(
+            "/api/transactions/review-queue/bulk-delete",
+            json={"transaction_ids": [pending.id, reviewed.id]},
+        )
+
+        assert response.status_code == 409
+        assert db.query(Transaction).filter_by(id=pending.id).first() is not None
+        assert db.query(Transaction).filter_by(id=reviewed.id).first() is not None
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # SECTION 4: PUT /api/transactions/{id}/exclude and /unexclude

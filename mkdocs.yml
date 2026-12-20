@@ -36,6 +36,7 @@ nav:
     - Transactions: transactions.md
     - Categories: categories.md
   - Configuration:
+    - Settings: settings.md
     - Keywords & Categories: keywords.md
     - Backup & Restore: backup.md
   - Reference:

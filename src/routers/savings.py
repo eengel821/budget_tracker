@@ -79,10 +79,21 @@ def create_savings_transaction(
     db.commit()
     db.refresh(txn)
 
+    running_balance_cents = 0
+    running_balance = 0.0
+    for saved_txn in db.query(SavingsTransaction).order_by(
+        SavingsTransaction.date.asc(), SavingsTransaction.id.asc()
+    ):
+        running_balance_cents += round(saved_txn.amount * 100)
+        if saved_txn.id == txn.id:
+            running_balance = running_balance_cents / 100
+            break
+
     return {
         "id":           txn.id,
         "date":         str(txn.date),
         "amount":       txn.amount,
+        "running_balance": running_balance,
         "description":  txn.description,
         "is_allocated": txn.is_allocated,
     }

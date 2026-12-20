@@ -96,6 +96,29 @@ class TestCreateSavingsTransaction:
         assert data["description"] == "Monthly deposit"
         assert data["is_allocated"] is False
 
+    def test_create_returns_running_balance_at_transaction_date(self, client, db):
+        """Manual inserts report their balance including earlier transactions only."""
+        db.add_all([
+            SavingsTransaction(
+                date=date(2026, 1, 1), amount=100.0,
+                description="Earlier deposit", is_allocated=True,
+            ),
+            SavingsTransaction(
+                date=date(2026, 1, 3), amount=-20.0,
+                description="Later withdrawal", is_allocated=True,
+            ),
+        ])
+        db.commit()
+
+        resp = client.post("/api/savings/transactions", json={
+            "date": "2026-01-02",
+            "amount": 50.0,
+            "description": "Middle deposit",
+        })
+
+        assert resp.status_code == 200
+        assert resp.json()["running_balance"] == 150.0
+
     def test_create_persists_to_db(self, client, db):
         """After creation, the transaction exists in the database."""
         client.post("/api/savings/transactions", json={

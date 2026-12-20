@@ -531,8 +531,15 @@ def savings_page(
     elif status == "unallocated":
         query = query.filter(SavingsTransaction.is_allocated == False)  # noqa: E712
 
-    savings_transactions = query.order_by(SavingsTransaction.date.desc()).all()
+    savings_transactions = query.order_by(
+        SavingsTransaction.date.desc(), SavingsTransaction.id.desc()
+    ).all()
     all_txns             = db.query(SavingsTransaction).all()
+    running_balances     = {}
+    running_balance_cents = 0
+    for txn in sorted(all_txns, key=lambda item: (item.date, item.id)):
+        running_balance_cents += round(txn.amount * 100)
+        running_balances[txn.id] = running_balance_cents / 100
     current_year         = date.today().year
 
     deposits_ytd     = sum(t.amount for t in all_txns if t.amount > 0 and t.date.year == current_year)
@@ -554,6 +561,7 @@ def savings_page(
         "active_page":          "savings",
         "uncategorized_count":  get_uncategorized_count(db),
         "savings_transactions": savings_transactions,
+        "running_balances":    running_balances,
         "savings_account":      savings_account,
         "jar_balances":         jar_balances,
         "account_balance":      account_balance,

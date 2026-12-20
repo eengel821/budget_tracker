@@ -37,6 +37,11 @@ class TransactionPatch(BaseModel):
     notes: Optional[str] = None
 
 
+class ReviewQueueDeleteRequest(BaseModel):
+    """IDs of unreviewed transactions to permanently discard from the queue."""
+    transaction_ids: list[int]
+
+
 class SplitItem(BaseModel):
     """A single line in a split transaction request."""
     amount: float

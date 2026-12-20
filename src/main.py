@@ -5,17 +5,15 @@ Initialises the app, mounts static files, and registers all routers.
 Business logic lives in services/; route handlers live in routers/.
 """
 
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-
 import subprocess
 import sys
+from contextlib import asynccontextmanager
 
 from database import init_db
 from deps import src_path
-from routers import categories, imports, pages, savings, transactions
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from routers import categories, imports, pages, savings, settings, transactions
 
 
 @asynccontextmanager
@@ -42,3 +40,4 @@ app.include_router(transactions.router)
 app.include_router(categories.router)
 app.include_router(savings.router)
 app.include_router(imports.router)
+app.include_router(settings.router)

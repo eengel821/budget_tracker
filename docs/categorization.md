@@ -94,6 +94,12 @@ long tail of merchants the rules don't know about.
 
 ## Stage 2 — Machine Learning Model
 
+The **Settings → ML Training Data** page lets you search and correct a
+transaction's learning label without changing its budget category. Changed
+labels request a background retrain. Excluded transactions and split children
+are not included in model training; each learning category needs at least three
+examples to be included.
+
 ### Problem framing
 
 Transaction categorization is a **multiclass text classification** problem. Given a

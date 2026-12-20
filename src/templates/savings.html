@@ -319,6 +319,10 @@
                         <th class="text-end sortable" data-col="3" data-type="num" style="width:130px;">
                             Amount <i class="bi bi-arrow-down-up sort-icon text-muted small"></i>
                         </th>
+                        <th class="text-end sortable" data-col="4" data-type="num" style="width:150px;"
+                            title="Cumulative total of all recorded savings transactions">
+                            Running Balance <i class="bi bi-arrow-down-up sort-icon text-muted small"></i>
+                        </th>
                         <th style="width:110px;">Status</th>
                         <th>Jar Allocations</th>
                         <th style="width:40px;"></th>
@@ -362,6 +366,12 @@
                                 {% if txn.amount >= 0 %}+{% else %}−{% endif %}${{ "%.2f"|format(txn.amount|abs) }}
                             </span>
                             {% endif %}
+                        </td>
+
+                        <td class="text-end align-middle fw-semibold" data-val="{{ running_balances[txn.id] }}">
+                            <span class="{% if running_balances[txn.id] >= 0 %}amount-credit{% else %}amount-debit{% endif %}">
+                                {% if running_balances[txn.id] < 0 %}−{% endif %}${{ "%.2f"|format(running_balances[txn.id]|abs) }}
+                            </span>
                         </td>
 
                         <td class="align-middle">
@@ -414,19 +424,19 @@
                 <tfoot class="table-light">
                     <tr>
                         <td colspan="2" class="fw-semibold text-end text-muted small">Total Deposits:</td>
-                        <td class="text-end amount-credit small" colspan="4">
+                        <td class="text-end amount-credit small" colspan="5">
                             +${{ "%.2f"|format(total_deposits) }}
                         </td>
                     </tr>
                     <tr>
                         <td colspan="2" class="fw-semibold text-end text-muted small">Total Withdrawals:</td>
-                        <td class="text-end amount-debit small" colspan="4">
+                        <td class="text-end amount-debit small" colspan="5">
                             −${{ "%.2f"|format(total_withdrawals) }}
                         </td>
                     </tr>
                     <tr class="border-top">
                         <td colspan="2" class="fw-semibold text-end">Net:</td>
-                        <td class="text-end fw-bold {% if (total_deposits - total_withdrawals) >= 0 %}amount-credit{% else %}amount-debit{% endif %}" colspan="4">
+                        <td class="text-end fw-bold {% if (total_deposits - total_withdrawals) >= 0 %}amount-credit{% else %}amount-debit{% endif %}" colspan="5">
                             {% set net = total_deposits - total_withdrawals %}
                             {% if net >= 0 %}+{% else %}−{% endif %}${{ "%.2f"|format(net|abs) }}
                         </td>

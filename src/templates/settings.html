@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — Budget Tracker{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="mb-1 fw-bold">Settings</h4>
+    <p class="text-muted mb-0">Manage the supporting data and behavior behind your budget.</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-tags me-2 text-primary"></i>Categories &amp; Budgets</h5>
+                <p class="card-text text-muted">Create and rename categories, set monthly amounts, and manage income and savings flags.</p>
+                <a href="/budget/manage" class="btn btn-outline-primary btn-sm">Manage Categories &amp; Budgets</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-slash-circle me-2 text-warning"></i>Exclusion Keywords</h5>
+                <p class="card-text text-muted">Manage description keywords that automatically exclude newly imported transactions from reports.</p>
+                <a href="/settings/exclusion-keywords" class="btn btn-outline-primary btn-sm">Manage Exclusion Keywords</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-mortarboard me-2 text-success"></i>ML Training Data</h5>
+                <p class="card-text text-muted">Review and correct learning labels for transactions used by the categorization model.</p>
+                <a href="/settings/training-data" class="btn btn-outline-primary btn-sm">Manage Training Data</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-database me-2 text-info"></i>Database Backups</h5>
+                <p class="card-text text-muted">Create manual backups, review saved copies, and restore the database if needed.</p>
+                <a href="/settings/backups" class="btn btn-outline-primary btn-sm">Manage Backups</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

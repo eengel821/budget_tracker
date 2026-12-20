@@ -35,11 +35,22 @@ router = APIRouter()
 
 SAVINGS_FORMATS: dict = {
     "etrade": {
-        "date_col":        "TransactionDate",
-        "description_col": "Description",
-        "amount_col":      "Amount",
-        "date_format":     "%m/%d/%y",
-        "header_marker":   "TransactionDate",  # skip preamble rows
+        "variants": [
+            {
+                "date_col":        "Activity/Trade Date",
+                "description_col": "Description",
+                "amount_col":      "Amount $",
+                "date_format":     "%m/%d/%Y",
+                "header_marker":   "Activity/Trade Date",
+            },
+            {
+                "date_col":        "TransactionDate",
+                "description_col": "Description",
+                "amount_col":      "Amount",
+                "date_format":     "%m/%d/%y",
+                "header_marker":   "TransactionDate",
+            },
+        ],
     },
     "becu": {
         "date_col":        "Date",
@@ -256,7 +267,21 @@ async def import_savings_transactions(
         with open(tmp_path, newline="", encoding="utf-8-sig") as csvfile:
             raw_lines = csvfile.readlines()
 
-        # Skip preamble rows until the header marker is found (e.g. ETrade)
+        # ETrade exports in the wild use more than one header layout. Select
+        # the matching variant and discard its preamble before parsing.
+        if fmt.get("variants"):
+            fmt = next(
+                (
+                    variant
+                    for variant in fmt["variants"]
+                    if any(
+                        line.strip().startswith(variant["header_marker"])
+                        for line in raw_lines
+                    )
+                ),
+                fmt["variants"][-1],
+            )
+
         header_marker = fmt.get("header_marker")
         if header_marker:
             start_idx = next(
@@ -269,7 +294,11 @@ async def import_savings_transactions(
         reader = csvlib.DictReader(io.StringIO("".join(raw_lines)))
 
         for row in reader:
-            row = {k.strip(): v.strip().strip('"') for k, v in row.items() if k}
+            row = {
+                k.strip(): v.strip().strip('"') if v is not None else ""
+                for k, v in row.items()
+                if k
+            }
             if not row.get(fmt["date_col"], "").strip():
                 skipped += 1
                 continue

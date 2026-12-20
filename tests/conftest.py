@@ -22,22 +22,25 @@ We solve this by:
 import json
 import os
 import sys
+from datetime import date
+from types import SimpleNamespace
 
 import pytest
-from datetime import date
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 # Ensure src/ is on the path so all src modules are importable from tests/
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from base import Base
 import database as database_module
+import main as app_module
+from base import Base
 from database import get_db
-from main import app
 from models import Account, Category, Transaction
+
+app = app_module.app
 
 
 # ── Database fixtures ────────────────────────────────────────────────────────
@@ -67,13 +70,14 @@ def db():
 
 
 @pytest.fixture(scope="function")
-def client(db):
+def client(db, monkeypatch):
     """
     FastAPI TestClient wired to the test's in-memory database.
 
     Patches database.engine and database.SessionLocal so that:
       - init_db() in the lifespan creates tables on the test engine
       - get_db() yields a session bound to the same test engine
+      - the startup backup subprocess does not modify real backup files
 
     The test session (db) and the app route handlers share the same
     StaticPool engine, so they all see the same in-memory database.
@@ -93,6 +97,15 @@ def client(db):
             pass  # lifecycle managed by db fixture
 
     app.dependency_overrides[get_db] = override_get_db
+    monkeypatch.setattr(
+        app_module.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0,
+            stdout="Test startup backup skipped.",
+            stderr="",
+        ),
+    )
     with TestClient(app) as c:
         yield c
 
